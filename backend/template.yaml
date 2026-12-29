@@ -2,13 +2,37 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: Backend API for MERN application
 
+Parameters:
+  MongoUrl:
+    Type: String
+    Description: MongoDB connection string
+  JwtSecret:
+    Type: String
+    Description: JWT secret
+  BraintreeMerchantId:
+    Type: String
+    Description: Braintree merchant ID
+  BraintreePublicKey:
+    Type: String
+    Description: Braintree public key
+  BraintreePrivateKey:
+    Type: String
+    Description: Braintree private key
+
 Resources:
   BackendFunction:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: ./
-      Handler: server.handler # Ensure your server.js exports a 'handler' function
+      Handler: server.handler
       Runtime: nodejs20.x
+      Environment:
+        Variables:
+          MONGO_URL: !Ref MongoUrl
+          JWT_SECRET: !Ref JwtSecret
+          BRAINTREE_MERCHANT_ID: !Ref BraintreeMerchantId
+          BRAINTREE_PUBLIC_KEY: !Ref BraintreePublicKey
+          BRAINTREE_PRIVATE_KEY: !Ref BraintreePrivateKey
       Events:
         Api:
           Type: Api

@@ -48,5 +48,9 @@ jobs:
           aws-region: ${{ secrets.AWS_REGION }}
       - name: Build SAM
         run: sam build
+      - name: Set up parameter overrides
+        run: |
+          PARAMS="--parameter-overrides MongoUrl=${{ secrets.MONGO_URL }} JwtSecret=${{ secrets.JWT_SECRET }} BraintreeMerchantId=${{ secrets.BraintreeMerchantId }} BraintreePublicKey=${{ secrets.BraintreePublicKey }} BraintreePrivateKey=${{ secrets.BraintreePrivateKey }}"
+          echo "PARAMS=$PARAMS" >> $GITHUB_ENV
       - name: Deploy SAM
-        run: sam deploy --no-confirm-changeset --no-fail-on-empty-changeset --stack-name mern-backend-stack --capabilities CAPABILITY_IAM --resolve-s3
+        run: sam deploy --no-confirm-changeset --no-fail-on-empty-changeset --stack-name mern-backend-stack --capabilities CAPABILITY_IAM --resolve-s3 ${{ env.PARAMS }}
