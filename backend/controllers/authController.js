@@ -204,6 +204,7 @@ exports.getOrderController = async (req, res) => {
       .find({ buyer: req.user._id })
       .populate("products", "-photo")
       .populate("buyer", "name");
+    console.log("[db] get-orders count=%d", orders.length);
     res.json(orders);
   } catch (error) {
     console.log(error);
@@ -222,6 +223,7 @@ exports.getAllOrderController = async (req, res) => {
       .populate("products", "-photo")
       .populate("buyer", "name")
       .sort({ createdAt: -1 });
+    console.log("[db] get-all-orders count=%d", orders.length);
     res.json(orders);
   } catch (error) {
     console.log(error);

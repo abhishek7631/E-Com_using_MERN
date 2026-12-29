@@ -82,6 +82,7 @@ exports.getProductController = async (req, res) => {
       .limit(12)
       .sort({ createdAt: -1 });
 
+    console.log("[db] get-products count=%d", product.length);
     res.status(200).send({
       success: true,
       countTotal: product.length,
@@ -228,7 +229,7 @@ exports.productFilterController = async (req, res) => {
     if (radio.length === 2) args.price = { $gte: radio[0], $lte: radio[1] };
 
     const products = await productModel.find(args).select("-photo");
-    console.log("[product-filters] matched=%d", products.length);
+    console.log("[db] product-filters count=%d", products.length);
     res.status(200).send({ success: true, products });
   } catch (error) {
     console.error("[product-filters] error:", error);
@@ -245,6 +246,7 @@ exports.productFilterController = async (req, res) => {
 exports.productCountController = async (req, res) => {
   try {
     const total = await productModel.find({}).estimatedDocumentCount();
+    console.log("[db] product-count total=%d", total);
     res.status(200).send({ success: true, total });
   } catch (error) {
     console.log(error);
@@ -267,6 +269,7 @@ exports.productListController = async (req, res) => {
       .skip((page - 1) * perPage)
       .limit(perPage)
       .sort({ createdAt: -1 });
+    console.log("[db] product-list page=%s count=%d", page, products.length);
     res.status(200).send({ success: true, products });
   } catch (error) {
     console.log(error);
@@ -290,6 +293,7 @@ exports.productSearchController = async (req, res) => {
       })
       .select("-photo");
 
+    console.log("[db] product-search keyword=%s count=%d", keyword, result.length);
     res.json(result);
   } catch (error) {
     console.log(error);
@@ -314,6 +318,7 @@ exports.relatedProductController = async (req, res) => {
       .limit(3)
       .populate("category");
 
+    console.log("[db] related-products count=%d", products.length);
     res.status(200).send({ success: true, products });
   } catch (error) {
     console.log(error);
@@ -349,8 +354,8 @@ exports.productCategoryController = async (req, res) => {
       .populate("category");
 
     console.log(
-      "[product-category] category=%s matched=%d",
-      category.name,
+      "[db] product-category slug=%s count=%d",
+      slug,
       products.length
     );
     res.status(200).send({ success: true, category, products });

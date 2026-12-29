@@ -65,6 +65,7 @@ exports.updateCategoryController = async (req, res) => {
 exports.categoryController = async (req, res) => {
   try {
     const category = await categoryModel.find({});
+    console.log("[db] get-categories count=%d", category.length);
     res
       .status(200)
       .send({ success: true, message: "All Categories List", category });

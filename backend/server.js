@@ -67,7 +67,7 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 // Base64-encode image responses so API Gateway can return real binary bytes
-module.exports.handler = serverless(app, {
+const serverlessHandler = serverless(app, {
   binary: [
     "image/jpeg",
     "image/png",
@@ -77,3 +77,34 @@ module.exports.handler = serverless(app, {
     "image/*",
   ],
 });
+
+module.exports.handler = async (event, context) => {
+  console.log(
+    "[lambda] event=%j",
+    {
+      httpMethod: event.httpMethod || event.requestContext?.http?.method,
+      path: event.path || event.rawPath,
+      resource: event.resource,
+      pathParameters: event.pathParameters,
+      queryStringParameters: event.queryStringParameters,
+      headers: event.headers,
+      body: event.body,
+      isBase64Encoded: event.isBase64Encoded,
+      requestId: context.awsRequestId,
+      remainingTimeMs: context.getRemainingTimeInMillis?.(),
+    }
+  );
+
+  try {
+    const result = await serverlessHandler(event, context);
+    console.log(
+      "[lambda] response status=%s isBase64Encoded=%s",
+      result?.statusCode,
+      result?.isBase64Encoded
+    );
+    return result;
+  } catch (err) {
+    console.error("[lambda] handler error:", err);
+    throw err;
+  }
+};
