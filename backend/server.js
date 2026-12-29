@@ -66,7 +66,8 @@ if (process.env.NODE_ENV !== "production") {
   });
 }
 
-// Base64-encode image responses so API Gateway can return real binary bytes
+// Express 5 + serverless-http v3: express.json() is skipped on Lambda
+// (socket.readable=false), so POST body stays a Buffer → filters see empty body.
 const serverlessHandler = serverless(app, {
   binary: [
     "image/jpeg",
@@ -76,6 +77,24 @@ const serverlessHandler = serverless(app, {
     "image/avif",
     "image/*",
   ],
+  request: (req) => {
+    if (!Buffer.isBuffer(req.body)) return;
+
+    const contentType = String(
+      req.headers["content-type"] || req.headers["Content-Type"] || ""
+    ).toLowerCase();
+
+    if (!contentType.includes("application/json")) return;
+
+    try {
+      const raw = req.body.toString("utf8").trim();
+      req.body = raw ? JSON.parse(raw) : {};
+      console.log("[lambda] parsed JSON body keys=%j", Object.keys(req.body));
+    } catch (err) {
+      console.error("[lambda] JSON body parse failed:", err.message);
+      req.body = {};
+    }
+  },
 });
 
 module.exports.handler = async (event, context) => {
