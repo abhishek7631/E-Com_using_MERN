@@ -224,7 +224,7 @@ exports.productFilterController = async (req, res) => {
     console.log("[product-filters] checked=%j radio=%j", checked, radio);
 
     let args = {};
-    if (checked.length > 0) args.category = checked;
+    if (checked.length > 0) args.category = { $in: checked };
     if (radio.length === 2) args.price = { $gte: radio[0], $lte: radio[1] };
 
     const products = await productModel.find(args).select("-photo");
