@@ -218,19 +218,24 @@ exports.updateProductController = async (req, res) => {
 
 exports.productFilterController = async (req, res) => {
   try {
-    const { checked, radio } = req.body;
+    const checked = Array.isArray(req.body?.checked) ? req.body.checked : [];
+    const radio = Array.isArray(req.body?.radio) ? req.body.radio : [];
+
+    console.log("[product-filters] checked=%j radio=%j", checked, radio);
+
     let args = {};
     if (checked.length > 0) args.category = checked;
-    if (radio.length) args.price = { $gte: radio[0], $lte: radio[1] };
+    if (radio.length === 2) args.price = { $gte: radio[0], $lte: radio[1] };
 
-    const products = await productModel.find(args);
+    const products = await productModel.find(args).select("-photo");
+    console.log("[product-filters] matched=%d", products.length);
     res.status(200).send({ success: true, products });
   } catch (error) {
-    console.log(error);
+    console.error("[product-filters] error:", error);
     res.status(400).send({
       success: false,
       message: "Error while filtering products",
-      error,
+      error: error.message,
     });
   }
 };
@@ -324,15 +329,38 @@ exports.relatedProductController = async (req, res) => {
 
 exports.productCategoryController = async (req, res) => {
   try {
-    const category = await categoryModel.findOne({ slug: req.params.slug });
-    const products = await productModel.find({ category }).populate("category");
+    const slug = req.params.slug;
+    console.log("[product-category] slug=%s", slug);
 
+    const category = await categoryModel.findOne({ slug });
+    if (!category) {
+      console.warn("[product-category] category not found for slug=%s", slug);
+      return res.status(404).send({
+        success: false,
+        message: "Category not found",
+        products: [],
+        category: null,
+      });
+    }
+
+    const products = await productModel
+      .find({ category: category._id })
+      .select("-photo")
+      .populate("category");
+
+    console.log(
+      "[product-category] category=%s matched=%d",
+      category.name,
+      products.length
+    );
     res.status(200).send({ success: true, category, products });
   } catch (error) {
-    console.log(error);
-    res
-      .status(400)
-      .send({ success: false, error, message: "Error while getting products" });
+    console.error("[product-category] error:", error);
+    res.status(400).send({
+      success: false,
+      error: error.message,
+      message: "Error while getting products",
+    });
   }
 };
 

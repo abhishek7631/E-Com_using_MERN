@@ -19,12 +19,43 @@ app.use(cors());
 app.use(express.json());
 app.use(morgan("dev"));
 
+// Structured request logging (shows up in CloudWatch on Lambda)
+app.use((req, res, next) => {
+  const started = Date.now();
+  console.log(`[req] ${req.method} ${req.originalUrl}`);
+  if (req.method !== "GET" && req.body && Object.keys(req.body).length) {
+    console.log("[req] body=%j", req.body);
+  }
+  res.on("finish", () => {
+    console.log(
+      `[res] ${req.method} ${req.originalUrl} -> ${res.statusCode} (${Date.now() - started}ms)`
+    );
+  });
+  next();
+});
+
 app.use("/api/v1/auth", authRoute);
 app.use("/api/v1/category", categoryRoute);
 app.use("/api/v1/product", productRoute);
 
 app.get("/", (req, res) => {
   res.send("<h1>welcome to ecommerce app</h1>");
+});
+
+// Catch JSON parse / unhandled route errors with logs
+app.use((err, req, res, next) => {
+  console.error("[error]", err.message || err);
+  if (err instanceof SyntaxError && "body" in err) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid JSON body",
+      error: err.message,
+    });
+  }
+  res.status(err.status || 500).json({
+    success: false,
+    message: err.message || "Internal server error",
+  });
 });
 
 const PORT = process.env.PORT || 8080;
@@ -37,5 +68,12 @@ if (process.env.NODE_ENV !== "production") {
 
 // Base64-encode image responses so API Gateway can return real binary bytes
 module.exports.handler = serverless(app, {
-  binary: ["image/*"],
+  binary: [
+    "image/jpeg",
+    "image/png",
+    "image/gif",
+    "image/webp",
+    "image/avif",
+    "image/*",
+  ],
 });

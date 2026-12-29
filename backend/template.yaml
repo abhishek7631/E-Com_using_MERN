@@ -2,12 +2,18 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: Backend API for MERN application
 
-# *~1* is SAM/CloudFormation encoding for */*
-# Required so browsers can load product photos from API Gateway
+# ~1 encodes "/" in MIME types (image/jpeg -> image~1jpeg)
+# Use image types only — */* breaks JSON POST bodies (filters, auth, etc.)
 Globals:
   Api:
     BinaryMediaTypes:
-      - "*~1*"
+      - image~1*
+      - image~1jpeg
+      - image~1png
+      - image~1gif
+      - image~1webp
+      - image~1avif
+      - application~1octet-stream
 
 Parameters:
   MongoUrl:
