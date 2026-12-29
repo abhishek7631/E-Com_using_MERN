@@ -35,4 +35,7 @@ if (process.env.NODE_ENV !== "production") {
   });
 }
 
-module.exports.handler = serverless(app);
+// Base64-encode image responses so API Gateway can return real binary bytes
+module.exports.handler = serverless(app, {
+  binary: ["image/*"],
+});

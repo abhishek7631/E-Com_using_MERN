@@ -120,10 +120,16 @@ exports.getSingleProduct = async (req, res) => {
 exports.productPhotoController = async (req, res) => {
   try {
     const product = await productModel.findById(req.params.pid).select("photo");
-    if (product.photo.data) {
-      res.set("Content-type", product.photo.contentType);
-      return res.status(200).send(product.photo.data);
+    if (product?.photo?.data) {
+      const contentType = product.photo.contentType || "image/jpeg";
+      res.set("Content-Type", contentType);
+      // Ensure a real Buffer for Lambda/API Gateway binary responses
+      return res.status(200).send(Buffer.from(product.photo.data));
     }
+    return res.status(404).send({
+      success: false,
+      message: "Photo not found",
+    });
   } catch (error) {
     console.log(error);
     res.status(500).send({
